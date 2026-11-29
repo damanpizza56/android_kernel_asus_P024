@@ -1428,7 +1428,8 @@ static int cpuset_allow_attach(struct cgroup *cgrp,
 	cgroup_taskset_for_each(task, cgrp, tset) {
 		tcred = __task_cred(task);
 
-		if ((current != task) && !capable(CAP_SYS_ADMIN) &&
+		/* P024/A11: system_server moves app tasks with CAP_SYS_NICE (as in later android kernels) */
+		if ((current != task) && !capable(CAP_SYS_NICE) &&
 		    cred->euid != tcred->uid && cred->euid != tcred->suid)
 			return -EACCES;
 	}

@@ -919,8 +919,24 @@ static int blkcg_can_attach(struct cgroup *cgrp, struct cgroup_taskset *tset)
 	return ret;
 }
 
+/* P024/A11: let CAP_SYS_NICE holders (system_server) move tasks between blkio groups (task profiles) */
+static int blkcg_allow_attach(struct cgroup *cgrp, struct cgroup_taskset *tset)
+{
+	const struct cred *cred = current_cred(), *tcred;
+	struct task_struct *task;
+
+	cgroup_taskset_for_each(task, cgrp, tset) {
+		tcred = __task_cred(task);
+		if ((current != task) && !capable(CAP_SYS_NICE) &&
+		    !uid_eq(cred->euid, tcred->uid) && !uid_eq(cred->euid, tcred->suid))
+			return -EACCES;
+	}
+	return 0;
+}
+
 struct cgroup_subsys blkio_subsys = {
 	.name = "blkio",
+	.allow_attach = blkcg_allow_attach,
 	.css_alloc = blkcg_css_alloc,
 	.css_offline = blkcg_css_offline,
 	.css_free = blkcg_css_free,
