@@ -22,6 +22,13 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/HWVersion.h>
+#include <linux/moduleparam.h>
+
+/* P024 port: ASUS rejected OV2680/OV8856 on original Z380KL boards (and HM2051/T4K35 on Refresh) by pcb_id,
+ * but real units mix modules (this one: original pcb_id with an OV2680 front cam). The chip-id compare
+ * below already tells sensors apart, so the pcb-based rejection is off unless asked for. */
+static bool asus_cam_module_check;
+module_param(asus_cam_module_check, bool, 0644);
 extern int Read_HW_ID(void);
 extern int Read_PROJ_ID(void);
 extern int Read_PCB_ID(void);
@@ -691,7 +698,7 @@ int msm_sensor_match_id(struct msm_sensor_ctrl_t *s_ctrl)
 	    getPCBID(&pcb_id, &PROJ_ID, &Z380KL_Refresh);
     }
 
-	if (PROJ_ID == PROJ_ID_Z380KL) {
+	if (asus_cam_module_check && PROJ_ID == PROJ_ID_Z380KL) {
 //		Z380KL_Refresh = 1; //Test Code, need to be removed before checkin
     	if (Z380KL_Refresh==0) {
 	      pr_info("%s, Z380KL Project", __FUNCTION__);
