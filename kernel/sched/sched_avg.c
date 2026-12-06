@@ -89,7 +89,13 @@ void sched_get_nr_running_avg(int *avg, int *iowait_avg, int *big_avg)
 
 	trace_sched_get_nr_running_avg(*avg, *big_avg, *iowait_avg);
 
-	BUG_ON(*avg < 0 || *big_avg < 0 || *iowait_avg < 0);
+	/* P024: clamp instead of BUG_ON (a bogus statistic must not panic the kernel) */
+	if (WARN_ONCE(*avg < 0 || *big_avg < 0 || *iowait_avg < 0,
+		      "sched_avg: negative avg %d/%d/%d\n", *avg, *big_avg, *iowait_avg)) {
+		*avg = max(*avg, 0);
+		*big_avg = max(*big_avg, 0);
+		*iowait_avg = max(*iowait_avg, 0);
+	}
 	pr_debug("%s - avg:%d big_avg:%d iowait_avg:%d\n",
 				 __func__, *avg, *big_avg, *iowait_avg);
 }
@@ -106,7 +112,9 @@ EXPORT_SYMBOL(sched_get_nr_running_avg);
  */
 void sched_update_nr_prod(int cpu, long delta, bool inc)
 {
-	int diff;
+	/* P024: was int -> overflowed (ns) after ~2.1 s without an update on that CPU,
+	 * poisoning the prod sums -> negative avg -> BUG_ON panic in sched_get_nr_running_avg (A12 boot). */
+	u64 diff;
 	s64 curr_time;
 	unsigned long flags, nr_running;
 
