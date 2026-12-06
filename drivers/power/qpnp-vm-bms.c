@@ -2085,6 +2085,11 @@ static void voltage_soc_timeout_work(struct work_struct *work)
 	if (!chip->bms_dev_open) {
 		pr_warn("BMS device not opened, using voltage based SOC\n");
 		chip->dt.cfg_use_voltage_soc = true;
+		/* P024: the monitor loop may already have stopped
+		 * (last_soc == calculated_soc) -> compute now and restart it,
+		 * otherwise voltage SOC stays 0 forever (recovery: no vm_bms) */
+		calculate_soc_from_voltage(chip);
+		schedule_delayed_work(&chip->monitor_soc_work, 0);
 	}
 	mutex_unlock(&chip->bms_device_mutex);
 }
